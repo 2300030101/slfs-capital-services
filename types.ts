@@ -64,7 +64,7 @@ export interface Lead {
   mobile2?: string;
   address?: string;
   employmentType: string;
-  
+
   coApplicantName?: string;
   coApplicantPan?: string;
   coApplicantAadhaar?: string;
@@ -76,7 +76,7 @@ export interface Lead {
   leadType: 'Fresh' | 'Re-login' | 'BT';
   leadSource: string;
   generatorMobile: string;
-  
+
   loanType: string;
   subLoanType: string;
   requestedAmount: number;
@@ -88,7 +88,7 @@ export interface Lead {
   checklist: Record<string, boolean>;
   selectedBank?: string;
   whatsappSentAt?: string;
-  
+
   bankManagerName?: string;
   bankManagerMobile?: string;
 }
@@ -110,6 +110,7 @@ export interface User {
   email: string;
   status: UserStatus;
   lastLogin?: string;
+  password?: string;
 }
 
 // Settings and Master Data Types

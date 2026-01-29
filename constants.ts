@@ -103,7 +103,7 @@ export const MOCK_LEADS: any[] = [
     branch: 'Kurnool',
     status: LeadStatus.NEW,
     createdAt: new Date().toISOString(),
-    createdBy: 'EMP-01',
+    createdBy: 'U-103',
     comments: [
       {
         id: 'init-1',

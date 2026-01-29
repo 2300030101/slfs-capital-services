@@ -1,43 +1,57 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, UserRole, UserStatus } from '../types';
-import { BRANCHES } from '../constants';
 
 interface UserContextType {
   users: User[];
-  addUser: (userData: Omit<User, 'id' | 'status'>) => void;
-  toggleUserStatus: (id: string) => void;
-  archiveUser: (id: string) => void;
+  addUser: (userData: Omit<User, 'id' | 'status'>) => Promise<void>;
+  toggleUserStatus: (id: string) => Promise<void>;
+  archiveUser: (id: string) => Promise<void>;
   getUserById: (id: string) => User | undefined;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
-const INITIAL_USERS: User[] = [
-  { id: 'U-101', name: 'System Admin', email: 'admin@slfs.com', role: UserRole.ADMIN, status: UserStatus.ACTIVE, branch: 'Mumbai Main' },
-  { id: 'U-102', name: 'Manager Sarah', email: 'sarah.m@slfs.com', role: UserRole.LEAD, status: UserStatus.ACTIVE, branch: 'Bangalore Tech Park' },
-  { id: 'U-103', name: 'Agent Rahul', email: 'rahul.k@slfs.com', role: UserRole.EMPLOYEE, status: UserStatus.ACTIVE, branch: 'Delhi Metro' },
-  { id: 'U-104', name: 'Inactive Test', email: 'test@slfs.com', role: UserRole.EMPLOYEE, status: UserStatus.INACTIVE, branch: 'Pune Branch' },
-];
-
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [users, setUsers] = useState<User[]>([]);
+  const [users, setUsers] = useState<User[]>(() => {
+    const savedUsers = localStorage.getItem('slfs_users');
+    return savedUsers ? JSON.parse(savedUsers) : [
+      {
+        id: "ADMIN",
+        name: "System Administrator",
+        email: "admin@slfs-capital.com",
+        role: UserRole.ADMIN,
+        status: UserStatus.ACTIVE,
+        branch: "All",
+        lastLogin: 'Never'
+      },
+      {
+        id: "U-101",
+        name: "Branch Manager",
+        email: "manager@slfs-capital.com",
+        role: UserRole.LEAD,
+        status: UserStatus.ACTIVE,
+        branch: "Kurnool",
+        lastLogin: 'Never'
+      },
+      {
+        id: "U-102",
+        name: "Agent User",
+        email: "agent@slfs-capital.com",
+        role: UserRole.EMPLOYEE,
+        status: UserStatus.ACTIVE,
+        branch: "Kurnool",
+        lastLogin: 'Never'
+      }
+    ];
+  });
 
   useEffect(() => {
-    const saved = localStorage.getItem('slfs_managed_users');
-    if (saved) {
-      setUsers(JSON.parse(saved));
-    } else {
-      setUsers(INITIAL_USERS);
-    }
-  }, []);
+    localStorage.setItem('slfs_users', JSON.stringify(users));
+  }, [users]);
 
-  const saveUsers = (newUsers: User[]) => {
-    setUsers(newUsers);
-    localStorage.setItem('slfs_managed_users', JSON.stringify(newUsers));
-  };
+  // Removed fetchUsers as we now use local state
 
-  const addUser = (userData: Omit<User, 'id' | 'status'>) => {
+  const addUser = async (userData: Omit<User, 'id' | 'status'>) => {
     const nextId = `U-${100 + users.length + 1}`;
     const newUser: User = {
       ...userData,
@@ -45,31 +59,28 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       status: UserStatus.ACTIVE,
       lastLogin: 'Never'
     };
-    saveUsers([...users, newUser]);
+
+    setUsers(prev => [...prev, newUser]);
   };
 
-  const toggleUserStatus = (id: string) => {
-    const updated = users.map(u => {
-      if (u.id === id) {
-        if (u.status === UserStatus.ARCHIVED) return u; // Cannot toggle archived
-        return { 
-          ...u, 
-          status: u.status === UserStatus.ACTIVE ? UserStatus.INACTIVE : UserStatus.ACTIVE 
+  const toggleUserStatus = async (id: string) => {
+    setUsers(prev => prev.map(user => {
+      if (user.id === id && user.status !== UserStatus.ARCHIVED) {
+        return {
+          ...user,
+          status: user.status === UserStatus.ACTIVE ? UserStatus.INACTIVE : UserStatus.ACTIVE
         };
       }
-      return u;
-    });
-    saveUsers(updated);
+      return user;
+    }));
   };
 
-  const archiveUser = (id: string) => {
-    const updated = users.map(u => {
-      if (u.id === id) {
-        return { ...u, status: UserStatus.ARCHIVED };
-      }
-      return u;
-    });
-    saveUsers(updated);
+  const archiveUser = async (id: string) => {
+    setUsers(prev => prev.map(user =>
+      user.id === id
+        ? { ...user, status: UserStatus.ARCHIVED }
+        : user
+    ));
   };
 
   const getUserById = (id: string) => users.find(u => u.id === id);

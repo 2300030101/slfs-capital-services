@@ -2,20 +2,24 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import StatCard from '../components/StatCard';
+import AnalyticsChart from '../components/AnalyticsChart';
+import EmployeeLeaderboard from '../components/EmployeeLeaderboard';
 import { useLeads } from '../context/LeadContext';
-import { LeadStatus, UserRole } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { useUsers } from '../context/UserContext';
+import { LeadStatus, UserRole } from '../types';
 
 const Dashboard: React.FC = () => {
   const { leads } = useLeads();
   const { user } = useAuth();
+  const { users } = useUsers();
   const navigate = useNavigate();
 
   // Branch visibility logic for stats
-  const visibleLeads = user?.role === UserRole.ADMIN 
-    ? leads 
+  const visibleLeads = user?.role === UserRole.ADMIN
+    ? leads
     : leads.filter(l => l.branch === user?.branch);
-  
+
   const handleStatClick = (statusFilter?: string) => {
     navigate(statusFilter ? `/leads?status=${statusFilter}` : '/leads');
   };
@@ -53,6 +57,16 @@ const Dashboard: React.FC = () => {
         ))}
       </div>
 
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2">
+          <AnalyticsChart leads={visibleLeads} />
+        </div>
+        <div className="lg:col-span-1">
+          {/* Placeholder for future specific insights or notifications */}
+          <EmployeeLeaderboard leads={visibleLeads} users={users} />
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 gap-8">
         <div className="bg-white rounded-[3rem] border border-slate-100 shadow-xl overflow-hidden flex flex-col h-full">
           <div className="px-10 py-8 border-b border-slate-50 flex items-center justify-between">
@@ -61,8 +75,8 @@ const Dashboard: React.FC = () => {
           </div>
           <div className="p-4 space-y-2">
             {visibleLeads.length > 0 ? visibleLeads.slice(0, 10).map((lead) => (
-              <div 
-                key={lead.id} 
+              <div
+                key={lead.id}
                 onClick={() => navigate(`/leads/${lead.id}`)}
                 className="flex items-center justify-between p-5 hover:bg-slate-50 rounded-[1.5rem] cursor-pointer transition-all group"
               >
@@ -74,13 +88,13 @@ const Dashboard: React.FC = () => {
                   </div>
                 </div>
                 <div className="text-right">
-                   <span className={`text-[9px] font-black px-3 py-1.5 rounded-full uppercase tracking-widest bg-blue-50 text-blue-600`}>{lead.status}</span>
-                   <p className="text-[10px] text-slate-300 mt-2 font-black italic">₹{(lead.requestedAmount / 100000).toFixed(1)}L</p>
+                  <span className={`text-[9px] font-black px-3 py-1.5 rounded-full uppercase tracking-widest bg-blue-50 text-blue-600`}>{lead.status}</span>
+                  <p className="text-[10px] text-slate-300 mt-2 font-black italic">₹{(lead.requestedAmount / 100000).toFixed(1)}L</p>
                 </div>
               </div>
             )) : (
               <div className="p-20 text-center">
-                 <p className="text-sm font-bold text-slate-400 italic">No activity recorded for this branch.</p>
+                <p className="text-sm font-bold text-slate-400 italic">No activity recorded for this branch.</p>
               </div>
             )}
           </div>

@@ -19,6 +19,8 @@ import Settings from './pages/Settings';
 import Notifications from './pages/Notifications';
 import NotFound from './pages/NotFound';
 
+import AboutUs from './pages/AboutUs';
+
 const DashboardLayout: React.FC = () => {
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50">
@@ -48,6 +50,7 @@ const App: React.FC = () => {
               <Router>
                 <Routes>
                   <Route path="/" element={<Landing />} />
+                  <Route path="/about-us" element={<AboutUs />} />
                   <Route path="/login" element={<Login />} />
                   <Route element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
                     <Route path="/dashboard" element={<Dashboard />} />

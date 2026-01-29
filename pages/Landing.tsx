@@ -38,15 +38,33 @@ const Landing: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-white animate-in fade-in duration-700">
       <nav className="bg-white border-b py-2 px-8 flex justify-between items-center sticky top-0 z-50 shadow-sm">
         <Link to="/" className="flex items-center space-x-2">
-          <img src="https://i.ibb.co/M9K40m3/slfs-logo.png" alt="SLFS Logo" className="h-16 w-auto object-contain" />
+          <img src="/logo.png" alt="SLFS Logo" className="h-16 w-auto object-contain" />
           <div className="flex flex-col border-l border-slate-200 pl-3 ml-1">
-            <span className="font-black text-xl text-slate-800 tracking-tighter leading-none uppercase">SLFS</span>
-            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-[0.2em] mt-1">Capital Services</span>
+            <span className="font-black text-lg text-slate-800 tracking-tighter leading-none uppercase">SLFS CAPITAL SERVICES</span>
+            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Smarrt India Associates</span>
           </div>
         </Link>
+
+        <div className="hidden md:flex items-center space-x-8">
+          <Link to="/" className="text-sm font-black text-slate-800 hover:text-blue-600 transition-colors uppercase tracking-tight">Home</Link>
+          <Link
+            to="/about-us"
+            className="text-sm font-black text-slate-800 hover:text-blue-600 transition-colors uppercase tracking-tight"
+          >
+            About Us
+          </Link>
+          <button
+            onClick={() => document.getElementById('products-section')?.scrollIntoView({ behavior: 'smooth' })}
+            className="text-sm font-black text-slate-800 hover:text-blue-600 transition-colors uppercase tracking-tight"
+          >
+            Services
+          </button>
+          <a href="#" className="text-sm font-black text-slate-800 hover:text-blue-600 transition-colors uppercase tracking-tight">Contact Us</a>
+        </div>
+
         <div className="flex items-center space-x-4">
-          <Link 
-            to={isAuthenticated ? "/dashboard" : "/login"} 
+          <Link
+            to={isAuthenticated ? "/dashboard" : "/login"}
             className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-xl transition-all shadow-md active:scale-95"
           >
             {isAuthenticated ? "Go to Dashboard" : "Employee Login"}
@@ -58,8 +76,8 @@ const Landing: React.FC = () => {
         {/* HERO SECTION */}
         <section className="relative bg-white overflow-hidden">
           <div className="absolute top-0 left-0 w-24 h-full bg-slate-900/5 hidden lg:block"></div>
-          
-          <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-stretch min-h-[600px]">
+
+          <div className="w-full flex flex-col lg:flex-row items-stretch min-h-[600px]">
             <div className="w-full lg:w-1/2 p-8 md:p-16 flex flex-col justify-center relative z-10 bg-white">
               <div className="flex items-center space-x-4 mb-6">
                 <div className="h-0.5 w-12 bg-blue-600"></div>
@@ -80,15 +98,15 @@ const Landing: React.FC = () => {
               <p className="text-lg text-slate-500 font-medium mb-10 max-w-lg leading-relaxed">
                 Faster, smarter loan approvals through our dedicated internal processing network. Make your dream home a reality with SLFS Capital.
               </p>
-              
+
               <div className="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
-                <Link 
-                  to={isAuthenticated ? "/dashboard" : "/login"} 
+                <Link
+                  to={isAuthenticated ? "/dashboard" : "/login"}
                   className="bg-slate-900 text-white font-black py-4 px-10 rounded-2xl text-base shadow-xl transition-all hover:bg-black hover:-translate-y-1 active:scale-95 text-center"
                 >
                   {isAuthenticated ? "Enter Dashboard Portal" : "Internal Portal Access"}
                 </Link>
-                <button 
+                <button
                   onClick={() => document.getElementById('products-section')?.scrollIntoView({ behavior: 'smooth' })}
                   className="bg-white border-2 border-slate-100 text-slate-600 font-bold py-4 px-10 rounded-2xl text-base hover:bg-slate-50 hover:border-slate-200 transition-all flex items-center justify-center"
                 >
@@ -106,9 +124,9 @@ const Landing: React.FC = () => {
 
             <div className="w-full lg:w-1/2 relative bg-slate-50 overflow-hidden min-h-[400px] lg:min-h-full">
               <div className="absolute inset-0">
-                <img 
-                  src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=1973&auto=format&fit=crop" 
-                  alt="Modern House" 
+                <img
+                  src="https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=1973&auto=format&fit=crop"
+                  alt="Modern House"
                   className="w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-r from-white via-white/10 to-transparent lg:block hidden"></div>
@@ -134,6 +152,7 @@ const Landing: React.FC = () => {
           </div>
         </section>
 
+
         {/* Trust Bar */}
         <section className="bg-slate-50 border-y border-slate-100 py-10">
           <div className="max-w-7xl mx-auto px-8">
@@ -155,7 +174,7 @@ const Landing: React.FC = () => {
             <div className="w-20 h-1.5 bg-blue-600 mx-auto rounded-full mb-6"></div>
             <p className="text-slate-500 max-w-xl mx-auto font-medium">Comprehensive loan products designed to meet diverse financial needs with transparency and ease.</p>
           </div>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {services.map((s) => (
               <div key={s.title} className="p-10 border border-slate-100 rounded-3xl bg-white hover:border-blue-400 transition-all hover:shadow-2xl hover:-translate-y-2 group relative overflow-hidden">
@@ -186,15 +205,15 @@ const Landing: React.FC = () => {
                 <p className="text-slate-400 mt-4 max-w-xl font-medium">We work with India's leading financial institutions to provide you with the most competitive rates and flexible terms.</p>
               </div>
               <div className="bg-blue-600/10 border border-blue-500/20 p-6 rounded-2xl">
-                 <p className="text-blue-400 text-xs font-black uppercase tracking-widest mb-1">Total Network Strength</p>
-                 <p className="text-white text-3xl font-black">50+ <span className="text-sm font-medium opacity-50">Lending Partners</span></p>
+                <p className="text-blue-400 text-xs font-black uppercase tracking-widest mb-1">Total Network Strength</p>
+                <p className="text-white text-3xl font-black">50+ <span className="text-sm font-medium opacity-50">Lending Partners</span></p>
               </div>
             </div>
-            
+
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
               {partners.map((partner) => (
-                <div 
-                  key={partner} 
+                <div
+                  key={partner}
                   className="bg-white/5 border border-white/10 hover:border-blue-500/50 hover:bg-white/10 p-6 rounded-2xl flex items-center justify-center transition-all group cursor-default"
                 >
                   <span className="text-white/40 group-hover:text-white text-[11px] font-black uppercase tracking-wider text-center transition-colors">
@@ -218,7 +237,7 @@ const Landing: React.FC = () => {
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-16">
           <div>
             <div className="flex items-center space-x-4 mb-8">
-              <img src="https://i.ibb.co/M9K40m3/slfs-logo.png" alt="SLFS Logo" className="h-12 w-auto object-contain bg-white/10 p-1 rounded-lg" />
+              <img src="/logo.png" alt="SLFS Logo" className="h-12 w-auto object-contain bg-white/10 p-1 rounded-lg" />
               <span className="text-white font-black text-xl tracking-tight uppercase">SLFS Capital</span>
             </div>
             <p className="text-sm leading-relaxed mb-6 font-medium">
@@ -243,18 +262,18 @@ const Landing: React.FC = () => {
             </ul>
           </div>
           <div className="flex flex-col justify-end items-center md:items-end">
-             <div className="bg-slate-800/50 p-6 rounded-2xl border border-slate-700 w-full">
-                <p className="text-white text-xs font-black uppercase tracking-[0.2em] mb-2">Portal Status</p>
-                <div className="flex items-center text-[10px] text-green-400 font-bold">
-                  <span className="w-2 h-2 bg-green-400 rounded-full mr-2 animate-pulse"></span>
-                  SYSTEMS OPERATIONAL • v2.4.1
-                </div>
-             </div>
-             <p className="text-[10px] mt-8 text-slate-600 font-bold">© 2024 SLFS CAPITAL SERVICES PVT. LTD.</p>
+            <div className="bg-slate-800/50 p-6 rounded-2xl border border-slate-700 w-full">
+              <p className="text-white text-xs font-black uppercase tracking-[0.2em] mb-2">Portal Status</p>
+              <div className="flex items-center text-[10px] text-green-400 font-bold">
+                <span className="w-2 h-2 bg-green-400 rounded-full mr-2 animate-pulse"></span>
+                SYSTEMS OPERATIONAL • v2.4.1
+              </div>
+            </div>
+            <p className="text-[10px] mt-8 text-slate-600 font-bold">© 2024 SLFS CAPITAL SERVICES PVT. LTD.</p>
           </div>
         </div>
       </footer>
-    </div>
+    </div >
   );
 };
 

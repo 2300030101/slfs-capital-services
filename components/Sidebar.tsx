@@ -30,20 +30,19 @@ const Sidebar: React.FC = () => {
         <div className="mb-4 bg-white/10 p-2 rounded-2xl backdrop-blur-sm shadow-xl border border-white/5">
           <img src="logo.png" alt="SLFS Logo" className="h-20 w-auto object-contain drop-shadow-[0_0_8px_rgba(255,255,255,0.2)]" />
         </div>
-        <h1 className="text-xl font-black tracking-tighter italic text-blue-500 uppercase">SLFS CAPITAL</h1>
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500 mt-1 text-center">Enterprise LMS v2.0</p>
+        <h1 className="text-lg font-black tracking-tighter italic text-blue-500 uppercase">SLFS CAPITAL SERVICES</h1>
+        <p className="text-[8px] font-black uppercase tracking-widest text-slate-500 mt-1 text-center">Smarrt India Associates</p>
       </div>
-      
+
       <nav className="flex-1 mt-8 px-4 space-y-2">
         {filteredMenu.map((item) => (
           <Link
             key={item.path}
             to={item.path}
-            className={`flex items-center justify-between space-x-4 p-4 rounded-2xl transition-all duration-300 group ${
-              isActive(item.path) 
-              ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/40' 
-              : 'text-slate-400 hover:bg-slate-800 hover:text-white'
-            }`}
+            className={`flex items-center justify-between space-x-4 p-4 rounded-2xl transition-all duration-300 group ${isActive(item.path)
+                ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/40'
+                : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              }`}
           >
             <div className="flex items-center space-x-4">
               <span className="text-xl group-hover:scale-110 transition-transform">{item.icon}</span>
