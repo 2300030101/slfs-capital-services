@@ -15,18 +15,7 @@ const Landing: React.FC = () => {
     { title: 'Property Loan', icon: '🏢', desc: 'Unlock value from real estate.', benefit: 'High Value' },
   ];
 
-  const partners = [
-    'SBI Home Loans', 'Axis Bank', 'Yes Bank', 'Union Bank', 'FedBank',
-    'Aditya Birla Capital', 'Kotak Mahindra', 'ICICI Bank', 'HDFC Bank', 'Piramal Finance',
-    'Vistaar Finance', 'Hinduja Housing', 'Muthoot Fincorp', 'Chola Finance', 'AU Small Finance',
-    'Tata Capital', 'PNB', 'Bajaj Finserv', 'DCB Bank', 'Aadhar Housing',
-    'Truhome Finance', 'HomeFirst', 'JM Financial', 'IIFL Home Loan', 'UGRO Capital',
-    'Equitas Small Finance', 'Tyger Home Finance', 'Motilal Oswal', 'Sammaan Capital', 'Finnable',
-    'InCred Finance', 'Unity Small Finance', 'WeRize', 'HDFC Credila', 'Manappuram Finance',
-    'Repco Home Finance', 'Altum Credo', 'Hero Fincorp', 'Protium Finance', 'Indostar Capital',
-    'Edelweiss', 'Optima Finance', 'Avanse', 'Flexi Loans', 'HDB Financial',
-    'Hindustan Finance', 'Mahindra Finance', 'Northern Arc', 'Lendingkart', 'TVS Credit'
-  ];
+
 
   const trustIndicators = [
     { label: 'RBI Registered Partners', icon: '🏦' },
@@ -192,45 +181,7 @@ const Landing: React.FC = () => {
           </div>
         </section>
 
-        {/* BANKING PARTNERS SECTION */}
-        <section className="bg-slate-900 py-24 px-8">
-          <div className="max-w-7xl mx-auto">
-            <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
-              <div className="text-left">
-                <div className="flex items-center space-x-4 mb-4">
-                  <div className="h-0.5 w-12 bg-blue-500"></div>
-                  <span className="text-blue-500 font-black text-xs uppercase tracking-[0.3em]">Our Extensive Network</span>
-                </div>
-                <h2 className="text-4xl font-black text-white tracking-tight">Banking & NBFC Partners</h2>
-                <p className="text-slate-400 mt-4 max-w-xl font-medium">We work with India's leading financial institutions to provide you with the most competitive rates and flexible terms.</p>
-              </div>
-              <div className="bg-blue-600/10 border border-blue-500/20 p-6 rounded-2xl">
-                <p className="text-blue-400 text-xs font-black uppercase tracking-widest mb-1">Total Network Strength</p>
-                <p className="text-white text-3xl font-black">50+ <span className="text-sm font-medium opacity-50">Lending Partners</span></p>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-              {partners.map((partner) => (
-                <div
-                  key={partner}
-                  className="bg-white/5 border border-white/10 hover:border-blue-500/50 hover:bg-white/10 p-6 rounded-2xl flex items-center justify-center transition-all group cursor-default"
-                >
-                  <span className="text-white/40 group-hover:text-white text-[11px] font-black uppercase tracking-wider text-center transition-colors">
-                    {partner}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-16 text-center">
-              <div className="inline-flex items-center space-x-2 bg-slate-800 px-6 py-3 rounded-full border border-slate-700">
-                <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
-                <span className="text-[10px] font-black text-slate-300 uppercase tracking-widest">Live Integration with all Partner APIs</span>
-              </div>
-            </div>
-          </div>
-        </section>
       </main>
 
       <footer className="bg-slate-900 text-slate-400 py-16 px-8 border-t border-slate-800">

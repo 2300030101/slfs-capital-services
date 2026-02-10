@@ -35,16 +35,28 @@ const Topbar: React.FC = () => {
 
   // Filter notifications relevant to current user
   const relevantNotifications = notifications.filter(n => {
+    // Show all notifications with roleTarget 'ALL'
     if (n.roleTarget === 'ALL') return true;
-    if (n.roleTarget !== user?.role) return false;
 
-    // Role based granular filtering
-    if (user?.role === UserRole.LEAD) {
+    // If user is not logged in, don't show any role-specific notifications
+    if (!user) return false;
+
+    // If notification is not targeted to this role, don't show it
+    if (n.roleTarget !== user.role) return false;
+
+    // Admin sees all notifications targeted to Admin role
+    if (user.role === UserRole.ADMIN) return true;
+
+    // Lead/Manager: only see notifications for their branch (or no branch specified)
+    if (user.role === UserRole.LEAD) {
       return !n.branchTarget || n.branchTarget === user.branch;
     }
-    if (user?.role === UserRole.EMPLOYEE) {
+
+    // Employee: only see notifications targeted to them (or no user specified)
+    if (user.role === UserRole.EMPLOYEE) {
       return !n.userTarget || n.userTarget === user.id;
     }
+
     return true;
   });
 

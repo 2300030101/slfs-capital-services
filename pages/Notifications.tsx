@@ -11,10 +11,28 @@ const Notifications: React.FC = () => {
   const navigate = useNavigate();
 
   const relevantNotifications = notifications.filter(n => {
+    // Show all notifications with roleTarget 'ALL'
     if (n.roleTarget === 'ALL') return true;
-    if (n.roleTarget !== user?.role) return false;
-    if (user?.role === UserRole.LEAD) return !n.branchTarget || n.branchTarget === user.branch;
-    if (user?.role === UserRole.EMPLOYEE) return !n.userTarget || n.userTarget === user.id;
+
+    // If user is not logged in, don't show any role-specific notifications
+    if (!user) return false;
+
+    // If notification is not targeted to this role, don't show it
+    if (n.roleTarget !== user.role) return false;
+
+    // Admin sees all notifications targeted to Admin role
+    if (user.role === UserRole.ADMIN) return true;
+
+    // Lead/Manager: only see notifications for their branch (or no branch specified)
+    if (user.role === UserRole.LEAD) {
+      return !n.branchTarget || n.branchTarget === user.branch;
+    }
+
+    // Employee: only see notifications targeted to them (or no user specified)
+    if (user.role === UserRole.EMPLOYEE) {
+      return !n.userTarget || n.userTarget === user.id;
+    }
+
     return true;
   });
 
@@ -44,13 +62,13 @@ const Notifications: React.FC = () => {
           </p>
         </div>
         <div className="flex space-x-3">
-          <button 
+          <button
             onClick={markAllAsRead}
             className="text-[10px] font-black uppercase tracking-widest px-6 py-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors"
           >
             Mark all read
           </button>
-          <button 
+          <button
             onClick={clearAll}
             className="text-[10px] font-black uppercase tracking-widest px-6 py-3 bg-slate-900 text-white rounded-xl hover:bg-black transition-colors"
           >
@@ -63,16 +81,15 @@ const Notifications: React.FC = () => {
         {relevantNotifications.length > 0 ? (
           <div className="divide-y divide-slate-100">
             {relevantNotifications.map((n) => (
-              <div 
+              <div
                 key={n.id}
                 onClick={() => handleAction(n)}
                 className={`p-8 flex items-start gap-6 transition-all cursor-pointer hover:bg-slate-50/50 ${!n.isRead ? 'bg-blue-50/10' : ''}`}
               >
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-xl shrink-0 ${
-                   n.type === 'success' ? 'bg-green-50' : 
-                   n.type === 'warning' ? 'bg-orange-50' : 
-                   n.type === 'error' ? 'bg-red-50' : 'bg-blue-50'
-                }`}>
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-xl shrink-0 ${n.type === 'success' ? 'bg-green-50' :
+                    n.type === 'warning' ? 'bg-orange-50' :
+                      n.type === 'error' ? 'bg-red-50' : 'bg-blue-50'
+                  }`}>
                   {getIcon(n.type)}
                 </div>
                 <div className="flex-1">
@@ -94,7 +111,7 @@ const Notifications: React.FC = () => {
                   )}
                 </div>
                 {!n.isRead && (
-                   <div className="w-2.5 h-2.5 bg-blue-600 rounded-full shrink-0 mt-2"></div>
+                  <div className="w-2.5 h-2.5 bg-blue-600 rounded-full shrink-0 mt-2"></div>
                 )}
               </div>
             ))}
