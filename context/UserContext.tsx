@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, UserRole, UserStatus } from '../types';
+import { supabase } from '../src/supabase';
+import { useAuth } from './AuthContext';
 
 interface UserContextType {
   users: User[];
@@ -7,86 +9,102 @@ interface UserContextType {
   toggleUserStatus: (id: string) => Promise<void>;
   archiveUser: (id: string) => Promise<void>;
   getUserById: (id: string) => User | undefined;
+  loading: boolean;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [users, setUsers] = useState<User[]>(() => {
-    const savedUsers = localStorage.getItem('slfs_users');
-    return savedUsers ? JSON.parse(savedUsers) : [
-      {
-        id: "ADMIN",
-        name: "System Administrator",
-        email: "admin@slfs-capital.com",
-        role: UserRole.ADMIN,
-        status: UserStatus.ACTIVE,
-        branch: "All",
-        lastLogin: 'Never'
-      },
-      {
-        id: "U-101",
-        name: "Branch Manager",
-        email: "manager@slfs-capital.com",
-        role: UserRole.LEAD,
-        status: UserStatus.ACTIVE,
-        branch: "Kurnool",
-        lastLogin: 'Never'
-      },
-      {
-        id: "U-102",
-        name: "Agent User",
-        email: "agent@slfs-capital.com",
-        role: UserRole.EMPLOYEE,
-        status: UserStatus.ACTIVE,
-        branch: "Kurnool",
-        lastLogin: 'Never'
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { user: currentUser } = useAuth();
+
+  const fetchUsers = async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      if (data) {
+        const mappedUsers: User[] = data.map(u => ({
+          id: u.id,
+          name: u.full_name,
+          email: u.email || '',
+          role: u.role as UserRole,
+          status: u.status as UserStatus,
+          branch: u.branch_id,
+          lastLogin: u.last_login ? new Date(u.last_login).toLocaleString() : 'Never'
+        }));
+        setUsers(mappedUsers);
       }
-    ];
-  });
+    } catch (err) {
+      console.error('Error fetching profiles:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    localStorage.setItem('slfs_users', JSON.stringify(users));
-  }, [users]);
-
-  // Removed fetchUsers as we now use local state
+    if (currentUser?.role === UserRole.ADMIN) {
+      fetchUsers();
+    } else if (currentUser) {
+      // Non-admins only see themselves
+      setUsers(currentUser ? [currentUser] : []);
+      setLoading(false);
+    } else {
+      setUsers([]);
+      setLoading(false);
+    }
+  }, [currentUser]);
 
   const addUser = async (userData: Omit<User, 'id' | 'status'>) => {
-    const nextId = `U-${100 + users.length + 1}`;
-    const newUser: User = {
-      ...userData,
-      id: nextId,
-      status: UserStatus.ACTIVE,
-      lastLogin: 'Never'
-    };
-
-    setUsers(prev => [...prev, newUser]);
+    // Note: Creating actual Auth users requires Supabase Admin API or signUp
+    // For this context, we will point the user to use Supabase Dashboard for auth creation
+    // but we can try to insert into profiles if the UID were known.
+    alert('User creation requires creating a record in Supabase Auth first. Please use the Supabase Dashboard or implement a signUp flow.');
   };
 
   const toggleUserStatus = async (id: string) => {
-    setUsers(prev => prev.map(user => {
-      if (user.id === id && user.status !== UserStatus.ARCHIVED) {
-        return {
-          ...user,
-          status: user.status === UserStatus.ACTIVE ? UserStatus.INACTIVE : UserStatus.ACTIVE
-        };
-      }
-      return user;
-    }));
+    try {
+      const userToToggle = users.find(u => u.id === id);
+      if (!userToToggle || userToToggle.status === UserStatus.ARCHIVED) return;
+
+      const newStatus = userToToggle.status === UserStatus.ACTIVE ? UserStatus.INACTIVE : UserStatus.ACTIVE;
+
+      const { error } = await supabase
+        .from('profiles')
+        .update({ status: newStatus })
+        .eq('id', id);
+
+      if (error) throw error;
+      await fetchUsers();
+    } catch (err) {
+      console.error('Error toggling user status:', err);
+    }
   };
 
   const archiveUser = async (id: string) => {
-    setUsers(prev => prev.map(user =>
-      user.id === id
-        ? { ...user, status: UserStatus.ARCHIVED }
-        : user
-    ));
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ status: UserStatus.ARCHIVED })
+        .eq('id', id);
+
+      if (error) throw error;
+      await fetchUsers();
+    } catch (err) {
+      console.error('Error archiving user:', err);
+    }
   };
 
   const getUserById = (id: string) => users.find(u => u.id === id);
 
   return (
-    <UserContext.Provider value={{ users, addUser, toggleUserStatus, archiveUser, getUserById }}>
+    <UserContext.Provider value={{ users, addUser, toggleUserStatus, archiveUser, getUserById, loading }}>
       {children}
     </UserContext.Provider>
   );

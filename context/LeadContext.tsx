@@ -1,137 +1,213 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Lead, LeadStatus, UserRole, NotificationType } from '../types';
-import { MOCK_LEADS } from '../constants';
+import { supabase } from '../src/supabase';
 import { useNotifications } from './NotificationContext';
+import { useAuth } from './AuthContext';
 
 interface LeadContextType {
   leads: Lead[];
   addLead: (leadData: Partial<Lead>) => Promise<Lead | null>;
   updateLead: (id: string, updatedData: Partial<Lead>) => Promise<void>;
   getLeadById: (id: string) => Lead | undefined;
+  loading: boolean;
 }
 
 const LeadContext = createContext<LeadContextType | undefined>(undefined);
 
 export const LeadProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [leads, setLeads] = useState<Lead[]>(() => {
-    const savedLeads = localStorage.getItem('slfs_leads');
-    if (savedLeads) return JSON.parse(savedLeads);
-
-    // Default mock lead from db.json
-    return [{
-      id: "L-1001",
-      applicantName: "Rajesh Kumar",
-      mobile1: "9876543210",
-      pinCode: "518001",
-      state: "Andhra Pradesh",
-      leadType: "Fresh",
-      leadSource: "Direct",
-      loanType: "Home Loan",
-      subLoanType: "Purchase",
-      requestedAmount: 4500000,
-      branch: "Kurnool",
-      status: LeadStatus.NEW,
-      createdAt: "2026-01-24T05:01:05.123Z",
-      createdBy: "U-103",
-      comments: [
-        {
-          id: "init-1",
-          user: "System",
-          role: "Employee / Agent" as any,
-          text: "New Application logged into portal.",
-          timestamp: "2026-01-24T05:01:05.123Z"
-        }
-      ],
-      checklist: {}
-    }] as Lead[];
-  });
-
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [loading, setLoading] = useState(true);
   const { addNotification } = useNotifications();
+  const { user } = useAuth();
+
+  const fetchLeads = async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('leads')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      if (data) {
+        const mappedLeads: Lead[] = data.map(l => ({
+          id: l.id,
+          applicantName: l.applicant_name,
+          panNumber: l.pan_number || '',
+          aadhaarNumber: l.aadhaar_number || '',
+          mobile1: l.mobile1,
+          mobile2: l.mobile2 || '',
+          address: l.address || '',
+          employmentType: l.employment_type || '',
+          coApplicantName: l.co_applicant_name || '',
+          coApplicantPan: l.co_applicant_pan || '',
+          coApplicantAadhaar: l.co_applicant_aadhaar || '',
+          coApplicantMobile1: l.co_applicant_mobile1 || '',
+          coApplicantMobile2: l.co_applicant_mobile2 || '',
+          pinCode: l.pin_code || '',
+          state: l.state || '',
+          leadType: l.lead_type as any || 'Fresh',
+          leadSource: l.lead_source || '',
+          generatorMobile: l.generator_mobile || '',
+          loanType: l.loan_type || '',
+          subLoanType: l.sub_loan_type || '',
+          requestedAmount: Number(l.requested_amount),
+          branch: l.branch,
+          status: l.status as LeadStatus,
+          createdAt: l.created_at,
+          createdBy: l.created_by,
+          comments: [], // Comments will be fetched separately or as sub-resource
+          checklist: l.checklist || {}
+        }));
+        setLeads(mappedLeads);
+      }
+    } catch (err) {
+      console.error('Error fetching leads:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    localStorage.setItem('slfs_leads', JSON.stringify(leads));
-  }, [leads]);
-
-  // Removed fetchLeads
+    if (user) {
+      fetchLeads();
+    } else {
+      setLeads([]);
+      setLoading(false);
+    }
+  }, [user]);
 
   const addLead = async (leadData: Partial<Lead>) => {
-    const nextIdNumber = 1000 + leads.length + 1;
-    const newLeadId = `L-${nextIdNumber}`;
-    const newLead: Lead = {
-      ...leadData,
-      id: newLeadId,
-      status: LeadStatus.NEW,
-      createdAt: new Date().toISOString(),
-      comments: [{
-        id: 'init-' + Date.now(),
-        user: 'System',
-        role: 'Employee / Agent' as any,
-        text: 'New Application logged into portal.',
-        timestamp: new Date().toISOString()
-      }],
-      requestedAmount: Number(leadData.requestedAmount),
-      checklist: {},
-    } as Lead;
+    if (!user) return null;
 
-    setLeads(prev => [newLead, ...prev]);
+    try {
+      // Generate a readable ID based on count
+      const { count } = await supabase.from('leads').select('*', { count: 'exact', head: true });
+      const nextIdNumber = 1000 + (count || 0) + 1;
+      const leadIdReadable = `L-${nextIdNumber}`;
 
-    // Notification Triggers...
-    addNotification({
-      title: 'New Lead Created',
-      message: `New lead created – Lead ID ${newLeadId}. Awaiting verification assignment.`,
-      leadId: newLeadId,
-      type: NotificationType.INFO,
-      roleTarget: UserRole.LEAD,
-      branchTarget: newLead.branch
-    });
+      const insertData = {
+        applicant_name: leadData.applicantName,
+        lead_id_readable: leadIdReadable,
+        pan_number: leadData.panNumber,
+        aadhaar_number: leadData.aadhaarNumber,
+        mobile1: leadData.mobile1,
+        mobile2: leadData.mobile2,
+        address: leadData.address,
+        employment_type: leadData.employmentType,
+        co_applicant_name: leadData.coApplicantName,
+        co_applicant_pan: leadData.coApplicantPan,
+        co_applicant_aadhaar: leadData.coApplicantAadhaar,
+        co_applicant_mobile1: leadData.coApplicantMobile1,
+        co_applicant_mobile2: leadData.coApplicantMobile2,
+        pin_code: leadData.pinCode,
+        state: leadData.state,
+        lead_type: leadData.leadType,
+        lead_source: leadData.leadSource,
+        generator_mobile: leadData.generatorMobile,
+        loan_type: leadData.loanType,
+        sub_loan_type: leadData.subLoanType,
+        requested_amount: Number(leadData.requestedAmount),
+        branch: leadData.branch,
+        status: LeadStatus.NEW,
+        created_by: user.id,
+        checklist: leadData.checklist || {}
+      };
 
-    return newLead;
+      const { data, error } = await supabase
+        .from('leads')
+        .insert(insertData)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      if (data) {
+        // Also add initial comment
+        await supabase.from('comments').insert({
+          lead_id: data.id,
+          user_id: user.id,
+          role: user.role,
+          content: 'New Application logged into portal.',
+          type: 'status_change'
+        });
+
+        await fetchLeads();
+
+        addNotification({
+          title: 'New Lead Created',
+          message: `New lead created – Lead ID ${leadIdReadable}. Awaiting verification assignment.`,
+          leadId: data.id,
+          type: NotificationType.INFO,
+          roleTarget: UserRole.LEAD,
+          branchTarget: data.branch
+        });
+
+        return data;
+      }
+    } catch (err) {
+      console.error('Error adding lead:', err);
+    }
+    return null;
   };
 
   const updateLead = async (id: string, updatedData: Partial<Lead>) => {
-    const oldLead = leads.find(l => l.id === id);
-    if (!oldLead) return;
+    if (!user) return;
 
-    const savedLead = { ...oldLead, ...updatedData };
+    try {
+      const oldLead = leads.find(l => l.id === id);
+      if (!oldLead) return;
 
-    setLeads(prev => prev.map(l =>
-      l.id === id ? savedLead : l
-    ));
+      const updatePayload: any = {};
+      if (updatedData.status) updatePayload.status = updatedData.status;
+      if (updatedData.checklist) updatePayload.checklist = updatedData.checklist;
+      // Add more fields as needed
 
-    // Notification Trigger Logic...
-    if (updatedData.status && updatedData.status !== oldLead.status) {
-      if (updatedData.status === LeadStatus.UNDER_VERIFICATION && oldLead.status === LeadStatus.NEW) {
-        addNotification({
-          title: 'Verification Started',
-          message: `Verification started for Lead ${id}.`,
-          leadId: id,
-          type: NotificationType.INFO,
-          roleTarget: UserRole.EMPLOYEE,
-          userTarget: oldLead.createdBy
+      const { error } = await supabase
+        .from('leads')
+        .update(updatePayload)
+        .eq('id', id);
+
+      if (error) throw error;
+
+      // Handle notifications
+      if (updatedData.status && updatedData.status !== oldLead.status) {
+        // Add status change comment
+        await supabase.from('comments').insert({
+          lead_id: id,
+          user_id: user.id,
+          role: user.role,
+          content: `Status changed from ${oldLead.status} to ${updatedData.status}.`,
+          type: 'status_change'
         });
+
+        if (updatedData.status === LeadStatus.UNDER_VERIFICATION) {
+          addNotification({
+            title: 'Verification Started',
+            message: `Verification started for Lead ${id}.`,
+            leadId: id,
+            type: NotificationType.INFO,
+            roleTarget: UserRole.EMPLOYEE,
+            userTarget: oldLead.createdBy
+          });
+        }
+
+        if (updatedData.status === LeadStatus.APPROVED) {
+          addNotification({
+            title: 'Lead Approved',
+            message: `Lead ${id} has been APPROVED.`,
+            leadId: id,
+            type: NotificationType.SUCCESS,
+            roleTarget: UserRole.EMPLOYEE,
+            userTarget: oldLead.createdBy
+          });
+        }
       }
 
-      if (updatedData.status === LeadStatus.APPROVED) {
-        addNotification({
-          title: 'Lead Approved',
-          message: `Lead ${id} has been APPROVED by ${updatedData.branch || 'Manager'}.`,
-          leadId: id,
-          type: NotificationType.SUCCESS,
-          roleTarget: UserRole.EMPLOYEE,
-          userTarget: oldLead.createdBy
-        });
-      }
-
-      if (updatedData.status === LeadStatus.REJECTED) {
-        addNotification({
-          title: 'Lead Rejected',
-          message: `Lead ${id} has been REJECTED. Check comments for details.`,
-          leadId: id,
-          type: NotificationType.ERROR,
-          roleTarget: UserRole.EMPLOYEE,
-          userTarget: oldLead.createdBy
-        });
-      }
+      await fetchLeads();
+    } catch (err) {
+      console.error('Error updating lead:', err);
     }
   };
 
@@ -140,7 +216,7 @@ export const LeadProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <LeadContext.Provider value={{ leads, addLead, updateLead, getLeadById }}>
+    <LeadContext.Provider value={{ leads, addLead, updateLead, getLeadById, loading }}>
       {children}
     </LeadContext.Provider>
   );

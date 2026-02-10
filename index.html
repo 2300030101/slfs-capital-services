@@ -7,6 +7,32 @@
     <title>SLFS Capital Services - Enterprise LMS</title>
     <link rel="icon" type="image/png" href="/logo.png" />
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: {
+                DEFAULT: '#1e40af', // Royal Blue (blue-800)
+                light: '#3b82f6',   // lighter blue
+                dark: '#1e3a8a',    // deep dark blue
+              },
+              secondary: {
+                DEFAULT: '#0d9488', // Teal-600
+                light: '#14b8a6',   // Teal-500
+              },
+              accent: {
+                DEFAULT: '#d97706', // Gold/Amber-600
+                light: '#f59e0b',   // Amber-500
+              }
+            },
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+            }
+          }
+        }
+      }
+    </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
       body {
