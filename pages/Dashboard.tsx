@@ -2,6 +2,7 @@
 import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import StatCard from '../components/StatCard';
+import HeroCard from '../components/HeroCard';
 import AnalyticsChart from '../components/AnalyticsChart';
 import EmployeeLeaderboard from '../components/EmployeeLeaderboard';
 import { useLeads } from '../context/LeadContext';
@@ -52,6 +53,8 @@ const Dashboard: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <HeroCard />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
         {stats.map((stat) => (
