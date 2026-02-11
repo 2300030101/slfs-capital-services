@@ -32,8 +32,17 @@ const CreateLead: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { addLead } = useLeads();
-  const { allLoanTypes, allSubLoanTypes, allBranches } = useSettings();
-  
+  const { allLoanTypes, allSubLoanTypes, allBranches, loading } = useSettings();
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        <p className="mt-4 text-sm font-bold text-slate-400 uppercase tracking-widest">Loading Loan Options...</p>
+      </div>
+    );
+  }
+
   const [formData, setFormData] = useState({
     leadType: 'Fresh' as 'Fresh' | 'Re-login' | 'BT',
     applicantName: '',
@@ -61,10 +70,10 @@ const CreateLead: React.FC = () => {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ 
-      ...prev, 
+    setFormData(prev => ({
+      ...prev,
       [name]: value,
-      ...(name === 'loanType' ? { subLoanType: '' } : {}) 
+      ...(name === 'loanType' ? { subLoanType: '' } : {})
     }));
   };
 
@@ -87,10 +96,10 @@ const CreateLead: React.FC = () => {
     if (!formData.employmentType) errors.employmentType = 'Employment type is required';
     if (!formData.mobile1) errors.mobile1 = 'Mobile is required';
     else if (!isMandatoryMobileValid(formData.mobile1)) errors.mobile1 = 'Exactly 10 digits required';
-    
+
     // Optional co-applicant mobile validation
     if (formData.coApplicantMobile1 && !isMandatoryMobileValid(formData.coApplicantMobile1)) {
-        errors.coApplicantMobile1 = 'Exactly 10 digits required if provided';
+      errors.coApplicantMobile1 = 'Exactly 10 digits required if provided';
     }
 
     if (!formData.generatorMobile) errors.generatorMobile = 'Generator mobile required';
@@ -118,7 +127,7 @@ const CreateLead: React.FC = () => {
       alert(`Validation error in ${firstErrorField}: ${errors[firstErrorField]}`);
       return;
     }
-    
+
     const assignedBranch = (user?.branch && allBranches.some(b => b.name === user.branch)) ? user.branch : (allBranches[0]?.name || 'Default');
 
     addLead({
@@ -131,29 +140,29 @@ const CreateLead: React.FC = () => {
       branch: assignedBranch,
       createdBy: user?.id || 'Unknown'
     });
-    
+
     alert('Application logged successfully. Lead ID generated.');
     navigate('/leads');
   };
 
   const getInputClasses = (name: string) => {
     const base = "w-full px-4 py-2.5 bg-white border rounded-lg focus:ring-2 outline-none transition-all text-sm font-medium placeholder:text-slate-300";
-    const status = touched[name] && errors[name] 
-      ? "border-red-500 focus:ring-red-200 text-red-900" 
+    const status = touched[name] && errors[name]
+      ? "border-red-500 focus:ring-red-200 text-red-900"
       : "border-slate-200 focus:ring-blue-500 focus:border-blue-500 text-slate-800";
     return `${base} ${status}`;
   };
 
   const getSelectClasses = (name: string) => {
     const base = "w-full px-4 py-2.5 bg-white border rounded-lg focus:ring-2 outline-none transition-all text-sm font-medium appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2020%2020%22%3E%3Cpath%20stroke%3D%22%236b7280%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.5%22%20d%3D%22m6%208%204%204%204-4%22%2F%3E%3C%2Fsvg%3E')] bg-[length:1.25rem_1.25rem] bg-[right_0.5rem_center] bg-no-repeat";
-    const status = touched[name] && errors[name] 
-      ? "border-red-500 focus:ring-red-200 text-red-700" 
+    const status = touched[name] && errors[name]
+      ? "border-red-500 focus:ring-red-200 text-red-700"
       : "border-slate-200 focus:ring-blue-500 text-slate-700";
     return `${base} ${status}`;
   };
 
   // Filter sub loans based on selected loan type from global settings
-  const filteredSubLoans = allSubLoanTypes.filter(s => 
+  const filteredSubLoans = allSubLoanTypes.filter(s =>
     s.active && s.parentLoanType === formData.loanType
   );
 

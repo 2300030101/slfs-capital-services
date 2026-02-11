@@ -22,10 +22,13 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .order('created_at', { ascending: false });
+      let query = supabase.from('profiles').select('*');
+
+      if (currentUser?.role === UserRole.LEAD) {
+        query = query.eq('branch_id', currentUser.branch);
+      }
+
+      const { data, error } = await query.order('created_at', { ascending: false });
 
       if (error) throw error;
 
@@ -49,7 +52,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    if (currentUser?.role === UserRole.ADMIN) {
+    if (currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.LEAD) {
       fetchUsers();
     } else if (currentUser) {
       // Non-admins only see themselves

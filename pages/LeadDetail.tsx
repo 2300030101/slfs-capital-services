@@ -16,17 +16,15 @@ interface ChecklistItemProps {
 
 const ChecklistItem: React.FC<ChecklistItemProps> = ({ item, isChecked, canToggle, mandatory, onToggle }) => {
   return (
-    <div 
+    <div
       onClick={() => canToggle && onToggle()}
-      className={`group flex items-center p-3 rounded-xl border transition-all cursor-pointer ${
-        isChecked 
-          ? 'bg-green-50 border-green-100' 
-          : canToggle ? 'hover:border-slate-300 border-slate-100' : 'border-slate-50 opacity-60'
-      }`}
+      className={`group flex items-center p-3 rounded-xl border transition-all cursor-pointer ${isChecked
+        ? 'bg-green-50 border-green-100'
+        : canToggle ? 'hover:border-slate-300 border-slate-100' : 'border-slate-50 opacity-60'
+        }`}
     >
-      <div className={`w-5 h-5 rounded flex items-center justify-center mr-3 border-2 transition-colors ${
-        isChecked ? 'bg-green-500 border-green-500 text-white' : 'border-slate-200 bg-white'
-      }`}>
+      <div className={`w-5 h-5 rounded flex items-center justify-center mr-3 border-2 transition-colors ${isChecked ? 'bg-green-500 border-green-500 text-white' : 'border-slate-200 bg-white'
+        }`}>
         {isChecked && <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="4"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>}
       </div>
       <div className="flex-1">
@@ -43,13 +41,22 @@ const LeadDetail: React.FC = () => {
   const { id } = useParams();
   const { user } = useAuth();
   const { getLeadById, updateLead } = useLeads();
-  const { allLoanTypes, allSubLoanTypes, allChecklistItems, allPartnerBanks, allBankManagers } = useSettings();
+  const { allLoanTypes, allSubLoanTypes, allChecklistItems, allPartnerBanks, allBankManagers, loading } = useSettings();
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px]">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+        <p className="mt-4 text-sm font-bold text-slate-400 uppercase tracking-widest">Hydrating Case Data...</p>
+      </div>
+    );
+  }
   const navigate = useNavigate();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalType, setModalType] = useState<'REJECT' | 'CORRECTION' | 'VERIFY' | 'BANK_SUBMIT' | 'APPROVE' | null>(null);
   const [reason, setReason] = useState('');
-  
+
   const [isEditing, setIsEditing] = useState(false);
   const [editForm, setEditForm] = useState<Partial<Lead>>({});
 
@@ -70,8 +77,8 @@ const LeadDetail: React.FC = () => {
   // Filter Eligible Banks based on Customer Lead Info
   // A bank should appear ONLY IF it matches BOTH Loan Type and Sub Loan Type configured by Admin
   const eligibleBanks = useMemo(() => {
-    return allPartnerBanks.filter(bank => 
-      bank.active && 
+    return allPartnerBanks.filter(bank =>
+      bank.active &&
       bank.loanCategories.includes(lead.loanType) &&
       (bank.subLoanTypes.length === 0 || bank.subLoanTypes.includes(lead.subLoanType))
     );
@@ -81,8 +88,8 @@ const LeadDetail: React.FC = () => {
   // Only ACTIVE managers for that bank and matched Loan Category appear
   const availableManagers = useMemo(() => {
     if (!dispatchData.selectedBankId) return [];
-    return allBankManagers.filter(manager => 
-      manager.active && 
+    return allBankManagers.filter(manager =>
+      manager.active &&
       manager.bankId === dispatchData.selectedBankId &&
       (manager.loanCategories.length === 0 || manager.loanCategories.includes(lead.loanType))
     );
@@ -96,7 +103,7 @@ const LeadDetail: React.FC = () => {
   const isEmployee = user?.role === UserRole.EMPLOYEE;
 
   if (!isAdmin && lead.branch !== user?.branch) {
-     return <div className="p-20 text-center text-red-500 font-bold uppercase tracking-widest">Unauthorized Access to this Branch Record.</div>;
+    return <div className="p-20 text-center text-red-500 font-bold uppercase tracking-widest">Unauthorized Access to this Branch Record.</div>;
   }
 
   const isBT = lead.subLoanType.includes('BT');
@@ -106,25 +113,11 @@ const LeadDetail: React.FC = () => {
   const isVerificationFinished = [LeadStatus.APPROVED, LeadStatus.SENT_TO_BANK, LeadStatus.VERIFIED].includes(lead.status);
 
   const handleStatusUpdate = (status: LeadStatus, commentText: string, extraData: Partial<Lead> = {}) => {
-    const newComment: Comment = {
-      id: Date.now().toString(),
-      user: user?.name || 'User',
-      role: user?.role || UserRole.EMPLOYEE,
-      text: commentText,
-      timestamp: new Date().toISOString()
-    };
-    
-    const updatedLeadData: Partial<Lead> = { 
-      status, 
-      comments: [...lead.comments, newComment],
-      ...extraData
-    };
-
-    if (status === LeadStatus.CORRECTION) {
-      updatedLeadData.checklist = {};
-    }
-
-    updateLead(lead.id, updatedLeadData);
+    // Relying on LeadContext's updateLead which already handles:
+    // 1. Updating the status
+    // 2. Adding the status_change comment
+    // 3. Triggering notifications
+    updateLead(lead.id, { status, ...extraData });
     setIsModalOpen(false);
     setReason('');
   };
@@ -178,7 +171,7 @@ const LeadDetail: React.FC = () => {
 
   const handleDispatch = () => {
     const targetBank = dispatchData.selectedBankName || lead.selectedBank;
-    const targetManager = dispatchData.managerName || lead.bankManagerName;
+    const targetManager = dispatchData.managerName || lead.bankManagerName || 'Bank Manager';
     const targetMobile = dispatchData.managerMobile || lead.bankManagerMobile;
 
     if (!targetBank || !targetManager || !targetMobile) {
@@ -191,11 +184,11 @@ const LeadDetail: React.FC = () => {
       return;
     }
 
-    const message = `Application ${lead.id} dispatched to ${targetBank} (Manager: ${targetManager}). Remarks: ${dispatchData.remarks}`;
-    
+    const message = `Application ${lead.leadIdReadable} dispatched to ${targetBank} (Manager: ${targetManager}). Remarks: ${dispatchData.remarks}`;
+
     // Construct WhatsApp Message
     const summary = `*SLFS CAPITAL - LOAN APPLICATION DISPATCH*\n\n` +
-      `*Lead ID:* ${lead.id}\n` +
+      `*Lead ID:* ${lead.leadIdReadable}\n` +
       `*Bank:* ${targetBank}\n` +
       `*Manager:* ${targetManager}\n` +
       `*Applicant:* ${lead.applicantName}\n` +
@@ -258,7 +251,7 @@ const LeadDetail: React.FC = () => {
           <div>
             <div className="flex items-center space-x-3">
               <h1 className="text-2xl font-black text-slate-800 tracking-tight">{isEditing ? <input name="applicantName" value={editForm.applicantName} onChange={handleInputChange} className={editInputClass} /> : lead.applicantName}</h1>
-              <span className="bg-indigo-50 text-indigo-600 text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-tighter">{lead.id}</span>
+              <span className="bg-indigo-50 text-indigo-600 text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-tighter">{lead.leadIdReadable}</span>
             </div>
             <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mt-1">Branch: <span className="text-slate-600">{lead.branch}</span></p>
           </div>
@@ -285,7 +278,7 @@ const LeadDetail: React.FC = () => {
 
       {/* Main Content Sections */}
       <div className="max-w-[1200px] mx-auto space-y-8">
-        
+
         {/* Top Grid: Lead Profile and Compliance Check Sidebar */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-8 space-y-8">
@@ -347,7 +340,7 @@ const LeadDetail: React.FC = () => {
                     <div className="space-y-6">
                       <div>
                         <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-2">Lending Partner Selection</label>
-                        <select 
+                        <select
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500 appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2020%2020%22%3E%3Cpath%20stroke%3D%22%236b7280%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.5%22%20d%3D%22m6%208%204%204%204-4%22%2F%3E%3C%2Fsvg%3E')] bg-[length:1.25rem_1.25rem] bg-[right_0.5rem_center] bg-no-repeat"
                           value={dispatchData.selectedBankId || ''}
                           disabled={lead.status === LeadStatus.SENT_TO_BANK}
@@ -372,7 +365,7 @@ const LeadDetail: React.FC = () => {
 
                       <div>
                         <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-2">Assign Bank Manager</label>
-                        <select 
+                        <select
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20fill%3D%22none%22%20viewBox%3D%220%200%2020%2020%22%3E%3Cpath%20stroke%3D%22%236b7280%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.5%22%20d%3D%22m6%208%204%204%204-4%22%2F%3E%3C%2Fsvg%3E')] bg-[length:1.25rem_1.25rem] bg-[right_0.5rem_center] bg-no-repeat"
                           value={dispatchData.selectedManagerId || ''}
                           disabled={!dispatchData.selectedBankId || lead.status === LeadStatus.SENT_TO_BANK}
@@ -395,13 +388,13 @@ const LeadDetail: React.FC = () => {
 
                       <div>
                         <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-2">Primary Mobile Contact (Direct Edit)</label>
-                        <input 
+                        <input
                           type="tel"
                           placeholder="10-digit number"
                           disabled={lead.status === LeadStatus.SENT_TO_BANK}
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
                           value={dispatchData.managerMobile || lead.bankManagerMobile || ''}
-                          onChange={(e) => setDispatchData({...dispatchData, managerMobile: e.target.value})}
+                          onChange={(e) => setDispatchData({ ...dispatchData, managerMobile: e.target.value })}
                         />
                       </div>
                     </div>
@@ -429,23 +422,22 @@ const LeadDetail: React.FC = () => {
                       </div>
                       <div>
                         <label className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-2">Internal Dispatch Remarks</label>
-                        <textarea 
+                        <textarea
                           placeholder="Optional notes for bank partner..."
                           disabled={lead.status === LeadStatus.SENT_TO_BANK}
                           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-blue-500 h-24 resize-none disabled:opacity-50"
                           value={dispatchData.remarks}
-                          onChange={(e) => setDispatchData({...dispatchData, remarks: e.target.value})}
+                          onChange={(e) => setDispatchData({ ...dispatchData, remarks: e.target.value })}
                         />
                       </div>
                     </div>
                   </div>
                   <div className="pt-6 border-t border-slate-50 flex justify-end">
-                    <button 
+                    <button
                       onClick={handleDispatch}
                       disabled={lead.status === LeadStatus.SENT_TO_BANK}
-                      className={`px-10 py-4 rounded-2xl font-black text-[11px] uppercase tracking-widest shadow-xl transition-all active:scale-95 flex items-center ${
-                        lead.status === LeadStatus.SENT_TO_BANK ? 'bg-indigo-50 text-indigo-400 shadow-none cursor-not-allowed' : 'bg-slate-900 hover:bg-black text-white shadow-slate-100'
-                      }`}
+                      className={`px-10 py-4 rounded-2xl font-black text-[11px] uppercase tracking-widest shadow-xl transition-all active:scale-95 flex items-center ${lead.status === LeadStatus.SENT_TO_BANK ? 'bg-indigo-50 text-indigo-400 shadow-none cursor-not-allowed' : 'bg-slate-900 hover:bg-black text-white shadow-slate-100'
+                        }`}
                     >
                       <span className="mr-3">{lead.status === LeadStatus.SENT_TO_BANK ? '✓' : '📤'}</span> {lead.status === LeadStatus.SENT_TO_BANK ? 'Dispatched to Bank' : 'Dispatch WhatsApp Sequence'}
                     </button>
@@ -486,109 +478,108 @@ const LeadDetail: React.FC = () => {
                   <span className="text-[9px] font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded animate-pulse">Live Vetting</span>
                 )}
               </div>
-              
-              <div className="p-6 space-y-6">
-                  {!isVerificationActive && !isVerificationFinished && isManager && !isCorrectionRequired && lead.status !== LeadStatus.VERIFIED && lead.status !== LeadStatus.REJECTED && (
-                    <button onClick={startVerification} className="w-full py-5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-[1.25rem] text-[11px] uppercase tracking-widest shadow-xl shadow-blue-200 transition-all active:scale-[0.98]">Begin Verification Process</button>
-                  )}
 
-                  {(isVerificationActive || isVerificationFinished) && (
-                    <div className="space-y-2 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
-                      <div className="mb-4">
-                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-3">Mandatory Verification</p>
+              <div className="p-6 space-y-6">
+                {!isVerificationActive && !isVerificationFinished && isManager && !isCorrectionRequired && lead.status !== LeadStatus.VERIFIED && lead.status !== LeadStatus.REJECTED && (
+                  <button onClick={startVerification} className="w-full py-5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-[1.25rem] text-[11px] uppercase tracking-widest shadow-xl shadow-blue-200 transition-all active:scale-[0.98]">Begin Verification Process</button>
+                )}
+
+                {(isVerificationActive || isVerificationFinished) && (
+                  <div className="space-y-2 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                    <div className="mb-4">
+                      <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-3">Mandatory Verification</p>
+                      <div className="space-y-2">
+                        {mandatoryItems.map(item => (
+                          <ChecklistItem
+                            key={item.id}
+                            item={item.name}
+                            isChecked={!!lead.checklist[item.name]}
+                            canToggle={isManager && isVerificationActive}
+                            onToggle={() => toggleChecklistItem(item.name)}
+                            mandatory
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    {isBT && (
+                      <div>
+                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-3">Balance Transfer Specific</p>
                         <div className="space-y-2">
-                          {mandatoryItems.map(item => (
-                            <ChecklistItem 
-                              key={item.id} 
-                              item={item.name} 
+                          {conditionalItems.map(item => (
+                            <ChecklistItem
+                              key={item.id}
+                              item={item.name}
                               isChecked={!!lead.checklist[item.name]}
                               canToggle={isManager && isVerificationActive}
                               onToggle={() => toggleChecklistItem(item.name)}
-                              mandatory 
                             />
                           ))}
                         </div>
                       </div>
-                      
-                      {isBT && (
-                        <div>
-                          <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-3">Balance Transfer Specific</p>
-                          <div className="space-y-2">
-                            {conditionalItems.map(item => (
-                              <ChecklistItem 
-                                key={item.id} 
-                                item={item.name} 
-                                isChecked={!!lead.checklist[item.name]}
-                                canToggle={isManager && isVerificationActive}
-                                onToggle={() => toggleChecklistItem(item.name)}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                    )}
+                  </div>
+                )}
 
-                  {isVerificationActive && isManager && (
-                    <div className="pt-6 space-y-4 border-t border-slate-50">
-                      <button 
-                        disabled={!isChecklistComplete} 
-                        onClick={() => { setModalType('VERIFY'); setIsModalOpen(true); }} 
-                        className={`w-full py-5 font-black rounded-[1.25rem] text-[11px] uppercase tracking-widest shadow-xl transition-all flex items-center justify-center space-x-2 ${
-                          isChecklistComplete ? 'bg-slate-900 hover:bg-black text-white shadow-slate-200' : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                {isVerificationActive && isManager && (
+                  <div className="pt-6 space-y-4 border-t border-slate-50">
+                    <button
+                      disabled={!isChecklistComplete}
+                      onClick={() => { setModalType('VERIFY'); setIsModalOpen(true); }}
+                      className={`w-full py-5 font-black rounded-[1.25rem] text-[11px] uppercase tracking-widest shadow-xl transition-all flex items-center justify-center space-x-2 ${isChecklistComplete ? 'bg-slate-900 hover:bg-black text-white shadow-slate-200' : 'bg-slate-100 text-slate-400 cursor-not-allowed'
                         }`}
-                      >
-                        {isChecklistComplete ? '✓ Complete Vetting Process' : 'Pending Mandatory Items'}
-                      </button>
-                      <button 
-                        onClick={() => { setModalType('CORRECTION'); setIsModalOpen(true); }} 
-                        className="w-full py-4 bg-white border border-orange-200 text-orange-600 font-black rounded-[1.25rem] text-[10px] uppercase tracking-widest hover:bg-orange-50 transition-all"
-                      >
-                        Return for Correction
-                      </button>
-                    </div>
-                  )}
+                    >
+                      {isChecklistComplete ? '✓ Complete Vetting Process' : 'Pending Mandatory Items'}
+                    </button>
+                    <button
+                      onClick={() => { setModalType('CORRECTION'); setIsModalOpen(true); }}
+                      className="w-full py-4 bg-white border border-orange-200 text-orange-600 font-black rounded-[1.25rem] text-[10px] uppercase tracking-widest hover:bg-orange-50 transition-all"
+                    >
+                      Return for Correction
+                    </button>
+                  </div>
+                )}
 
-                  {lead.status === LeadStatus.VERIFIED && (
-                    <div className="space-y-4 animate-in fade-in duration-500">
-                      <div className="p-4 bg-green-50 border border-green-100 rounded-2xl">
-                        <p className="text-[10px] font-black text-green-700 uppercase tracking-widest text-center">✓ Application Compliance Verified</p>
+                {lead.status === LeadStatus.VERIFIED && (
+                  <div className="space-y-4 animate-in fade-in duration-500">
+                    <div className="p-4 bg-green-50 border border-green-100 rounded-2xl">
+                      <p className="text-[10px] font-black text-green-700 uppercase tracking-widest text-center">✓ Application Compliance Verified</p>
+                    </div>
+
+                    {(isAdmin || isManager) && (
+                      <div className="pt-4 space-y-3 border-t border-slate-50">
+                        <button
+                          onClick={() => { setModalType('APPROVE'); setIsModalOpen(true); }}
+                          className="w-full py-5 bg-green-600 hover:bg-green-700 text-white font-black rounded-[1.25rem] text-[11px] uppercase tracking-widest shadow-xl shadow-green-100 transition-all active:scale-95"
+                        >
+                          Approve Application
+                        </button>
+                        <button
+                          onClick={() => { setModalType('REJECT'); setIsModalOpen(true); }}
+                          className="w-full py-4 bg-white border border-red-200 text-red-600 font-black rounded-[1.25rem] text-[10px] uppercase tracking-widest hover:bg-red-50 transition-all"
+                        >
+                          Reject Application
+                        </button>
                       </div>
-                      
-                      {(isAdmin || isManager) && (
-                        <div className="pt-4 space-y-3 border-t border-slate-50">
-                          <button 
-                            onClick={() => { setModalType('APPROVE'); setIsModalOpen(true); }}
-                            className="w-full py-5 bg-green-600 hover:bg-green-700 text-white font-black rounded-[1.25rem] text-[11px] uppercase tracking-widest shadow-xl shadow-green-100 transition-all active:scale-95"
-                          >
-                            Approve Application
-                          </button>
-                          <button 
-                            onClick={() => { setModalType('REJECT'); setIsModalOpen(true); }}
-                            className="w-full py-4 bg-white border border-red-200 text-red-600 font-black rounded-[1.25rem] text-[10px] uppercase tracking-widest hover:bg-red-50 transition-all"
-                          >
-                            Reject Application
-                          </button>
-                        </div>
-                      )}
+                    )}
+                  </div>
+                )}
+
+                {lead.status === LeadStatus.APPROVED && (
+                  <div className="space-y-4 animate-in zoom-in duration-300">
+                    <div className="p-5 bg-blue-600 rounded-2xl shadow-xl shadow-blue-100 text-center">
+                      <p className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Application Approved</p>
+                      <p className="text-[9px] font-bold text-blue-200 mt-1 uppercase">Ready for Bank Submission</p>
                     </div>
-                  )}
+                  </div>
+                )}
 
-                  {lead.status === LeadStatus.APPROVED && (
-                     <div className="space-y-4 animate-in zoom-in duration-300">
-                        <div className="p-5 bg-blue-600 rounded-2xl shadow-xl shadow-blue-100 text-center">
-                           <p className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Application Approved</p>
-                           <p className="text-[9px] font-bold text-blue-200 mt-1 uppercase">Ready for Bank Submission</p>
-                        </div>
-                     </div>
-                  )}
-
-                  {lead.status === LeadStatus.SENT_TO_BANK && (
-                     <div className="p-5 bg-indigo-600 rounded-2xl shadow-xl shadow-indigo-100 text-center animate-in zoom-in duration-300">
-                        <p className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Sent to {lead.selectedBank}</p>
-                        <p className="text-[9px] font-bold text-indigo-200 mt-1 uppercase">Manager: {lead.bankManagerName}</p>
-                     </div>
-                  )}
+                {lead.status === LeadStatus.SENT_TO_BANK && (
+                  <div className="p-5 bg-indigo-600 rounded-2xl shadow-xl shadow-indigo-100 text-center animate-in zoom-in duration-300">
+                    <p className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Sent to {lead.selectedBank}</p>
+                    <p className="text-[9px] font-bold text-indigo-200 mt-1 uppercase">Manager: {lead.bankManagerName}</p>
+                  </div>
+                )}
               </div>
             </div>
           </div>

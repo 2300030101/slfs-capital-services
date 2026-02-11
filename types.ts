@@ -57,6 +57,7 @@ export interface BankManager {
 
 export interface Lead {
   id: string;
+  leadIdReadable: string;
   applicantName: string;
   panNumber: string;
   aadhaarNumber: string;

@@ -25,7 +25,10 @@ export const LeadProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const { data, error } = await supabase
         .from('leads')
-        .select('*')
+        .select(`
+          *,
+          comments:comments(*)
+        `)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -33,6 +36,7 @@ export const LeadProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (data) {
         const mappedLeads: Lead[] = data.map(l => ({
           id: l.id,
+          leadIdReadable: l.lead_id_readable || '',
           applicantName: l.applicant_name,
           panNumber: l.pan_number || '',
           aadhaarNumber: l.aadhaar_number || '',
@@ -57,8 +61,20 @@ export const LeadProvider: React.FC<{ children: React.ReactNode }> = ({ children
           status: l.status as LeadStatus,
           createdAt: l.created_at,
           createdBy: l.created_by,
-          comments: [], // Comments will be fetched separately or as sub-resource
-          checklist: l.checklist || {}
+          checklist: l.checklist || {},
+          // Map bank details from JSONB
+          selectedBank: l.bank_details?.selected_bank,
+          bankManagerName: l.bank_details?.manager_name,
+          bankManagerMobile: l.bank_details?.manager_mobile,
+          whatsappSentAt: l.bank_details?.whatsapp_sent_at,
+          // Map comments from join
+          comments: (l.comments || []).map((c: any) => ({
+            id: c.id,
+            user: c.role === 'System' ? 'System' : (c.user_id === user?.id ? (user?.name || 'You') : 'Team Member'),
+            role: c.role,
+            text: c.content,
+            timestamp: c.created_at
+          }))
         }));
         setLeads(mappedLeads);
       }
@@ -109,7 +125,7 @@ export const LeadProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loan_type: leadData.loanType,
         sub_loan_type: leadData.subLoanType,
         requested_amount: Number(leadData.requestedAmount),
-        branch: leadData.branch,
+        branch: leadData.branch, // This will now be validated by the database FK
         status: LeadStatus.NEW,
         created_by: user.id,
         checklist: leadData.checklist || {}
@@ -162,7 +178,31 @@ export const LeadProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const updatePayload: any = {};
       if (updatedData.status) updatePayload.status = updatedData.status;
       if (updatedData.checklist) updatePayload.checklist = updatedData.checklist;
-      // Add more fields as needed
+
+      // Persist profile edits if provided
+      if (updatedData.applicantName) updatePayload.applicant_name = updatedData.applicantName;
+      if (updatedData.panNumber) updatePayload.pan_number = updatedData.panNumber;
+      if (updatedData.aadhaarNumber) updatePayload.aadhaar_number = updatedData.aadhaarNumber;
+      if (updatedData.mobile1) updatePayload.mobile1 = updatedData.mobile1;
+      if (updatedData.requestedAmount) updatePayload.requested_amount = updatedData.requestedAmount;
+      if (updatedData.loanType) updatePayload.loan_type = updatedData.loanType;
+      if (updatedData.subLoanType) updatePayload.sub_loan_type = updatedData.subLoanType;
+
+      // Handle Bank Details Persistence
+      if (updatedData.selectedBank || updatedData.bankManagerName || updatedData.bankManagerMobile) {
+        updatePayload.bank_details = {
+          ...(oldLead.selectedBank || oldLead.bankManagerName ? {
+            selected_bank: oldLead.selectedBank,
+            manager_name: oldLead.bankManagerName,
+            manager_mobile: oldLead.bankManagerMobile,
+            whatsapp_sent_at: oldLead.whatsappSentAt
+          } : {}),
+          ...(updatedData.selectedBank ? { selected_bank: updatedData.selectedBank } : {}),
+          ...(updatedData.bankManagerName ? { manager_name: updatedData.bankManagerName } : {}),
+          ...(updatedData.bankManagerMobile ? { manager_mobile: updatedData.bankManagerMobile } : {}),
+          ...(updatedData.whatsappSentAt ? { whatsapp_sent_at: updatedData.whatsappSentAt } : {})
+        };
+      }
 
       const { error } = await supabase
         .from('leads')

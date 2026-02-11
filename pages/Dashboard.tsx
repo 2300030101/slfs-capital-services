@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import StatCard from '../components/StatCard';
 import AnalyticsChart from '../components/AnalyticsChart';
@@ -16,9 +16,11 @@ const Dashboard: React.FC = () => {
   const navigate = useNavigate();
 
   // Branch visibility logic for stats
-  const visibleLeads = user?.role === UserRole.ADMIN
-    ? leads
-    : leads.filter(l => l.branch === user?.branch);
+  const visibleLeads = useMemo(() => {
+    if (user?.role === UserRole.ADMIN) return leads;
+    if (user?.role === UserRole.LEAD) return leads.filter(l => l.branch === user?.branch);
+    return leads.filter(l => l.createdBy === user?.id);
+  }, [leads, user]);
 
   const handleStatClick = (statusFilter?: string) => {
     navigate(statusFilter ? `/leads?status=${statusFilter}` : '/leads');

@@ -11,21 +11,22 @@ interface SettingsContextType {
   allPartnerBanks: PartnerBank[];
   allBankManagers: BankManager[];
   systemConfig: SystemConfig;
-  addLoanType: (name: string) => void;
-  deleteLoanType: (id: string) => void;
-  addSubLoanType: (name: string, parentLoanType: string) => void;
-  deleteSubLoanType: (id: string) => void;
-  addBranch: (name: string) => void;
-  deleteBranch: (id: string) => void;
-  addChecklistItem: (name: string, mandatory: boolean) => void;
-  deleteChecklistItem: (id: string) => void;
-  addPartnerBank: (bank: Omit<PartnerBank, 'id'>) => void;
-  updatePartnerBank: (id: string, bank: Partial<PartnerBank>) => void;
-  deletePartnerBank: (id: string) => void;
-  addBankManager: (manager: Omit<BankManager, 'id'>) => void;
-  updateBankManager: (id: string, manager: Partial<BankManager>) => void;
-  deleteBankManager: (id: string) => void;
-  updateSystemConfig: (config: SystemConfig) => void;
+  loading: boolean;
+  addLoanType: (name: string) => Promise<void>;
+  deleteLoanType: (id: string) => Promise<void>;
+  addSubLoanType: (name: string, parentLoanType: string) => Promise<void>;
+  deleteSubLoanType: (id: string) => Promise<void>;
+  addBranch: (name: string) => Promise<void>;
+  deleteBranch: (id: string) => Promise<void>;
+  addChecklistItem: (name: string, mandatory: boolean) => Promise<void>;
+  deleteChecklistItem: (id: string) => Promise<void>;
+  addPartnerBank: (bank: Omit<PartnerBank, 'id'>) => Promise<void>;
+  updatePartnerBank: (id: string, bank: Partial<PartnerBank>) => Promise<void>;
+  deletePartnerBank: (id: string) => Promise<void>;
+  addBankManager: (manager: Omit<BankManager, 'id'>) => Promise<void>;
+  updateBankManager: (id: string, manager: Partial<BankManager>) => Promise<void>;
+  deleteBankManager: (id: string) => Promise<void>;
+  updateSystemConfig: (config: SystemConfig) => Promise<void>;
 }
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -55,10 +56,10 @@ const NEW_SUB_LOAN_MAPPING: Record<string, string[]> = {
 const seedLoanTypes = () => {
   const saved = localStorage.getItem('slfs_master_lt');
   if (saved) return JSON.parse(saved);
-  return LOAN_TYPES.map((name, index) => ({ 
-    id: `lt-seed-${index}-${Date.now()}`, 
-    name, 
-    active: true, 
+  return LOAN_TYPES.map((name, index) => ({
+    id: `lt-seed-${index}-${Date.now()}`,
+    name,
+    active: true,
     origin: 'custom' as const
   }));
 };
@@ -84,10 +85,10 @@ const seedSubLoanTypes = () => {
 const seedBranches = () => {
   const saved = localStorage.getItem('slfs_master_br');
   if (saved) return JSON.parse(saved);
-  return BRANCHES.map((name, index) => ({ 
-    id: `br-seed-${index}-${Date.now()}`, 
-    name, 
-    active: true, 
+  return BRANCHES.map((name, index) => ({
+    id: `br-seed-${index}-${Date.now()}`,
+    name,
+    active: true,
     origin: 'custom' as const
   }));
 };
@@ -142,83 +143,196 @@ const seedChecklist = () => {
   return [...mandatory, ...conditional];
 };
 
+import { supabase } from '../src/supabase';
+
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [allLoanTypes, setAllLoanTypes] = useState<LoanType[]>(seedLoanTypes);
-  const [allSubLoanTypes, setAllSubLoanTypes] = useState<SubLoanType[]>(seedSubLoanTypes);
-  const [allBranches, setAllBranches] = useState<Branch[]>(seedBranches);
-  const [allChecklistItems, setAllChecklistItems] = useState<ChecklistItemSetting[]>(seedChecklist);
-  const [allPartnerBanks, setAllPartnerBanks] = useState<PartnerBank[]>(seedPartnerBanks);
-  const [allBankManagers, setAllBankManagers] = useState<BankManager[]>(seedBankManagers);
-  const [systemConfig, setSystemConfig] = useState<SystemConfig>(() => {
-    const cfg = localStorage.getItem('slfs_sys_cfg');
-    return cfg ? JSON.parse(cfg) : { whatsappEnabled: true, leadCreationEnabled: true };
-  });
+  const [allLoanTypes, setAllLoanTypes] = useState<LoanType[]>([]);
+  const [allSubLoanTypes, setAllSubLoanTypes] = useState<SubLoanType[]>([]);
+  const [allBranches, setAllBranches] = useState<Branch[]>([]);
+  const [allChecklistItems, setAllChecklistItems] = useState<ChecklistItemSetting[]>([]);
+  const [allPartnerBanks, setAllPartnerBanks] = useState<PartnerBank[]>([]);
+  const [allBankManagers, setAllBankManagers] = useState<BankManager[]>([]);
+  const [systemConfig, setSystemConfig] = useState<SystemConfig>({ whatsappEnabled: true, leadCreationEnabled: true });
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => { localStorage.setItem('slfs_master_lt', JSON.stringify(allLoanTypes)); }, [allLoanTypes]);
-  useEffect(() => { localStorage.setItem('slfs_master_slt_v3', JSON.stringify(allSubLoanTypes)); }, [allSubLoanTypes]);
-  useEffect(() => { localStorage.setItem('slfs_master_br', JSON.stringify(allBranches)); }, [allBranches]);
-  useEffect(() => { localStorage.setItem('slfs_master_cl', JSON.stringify(allChecklistItems)); }, [allChecklistItems]);
-  useEffect(() => { localStorage.setItem('slfs_master_pb', JSON.stringify(allPartnerBanks)); }, [allPartnerBanks]);
-  useEffect(() => { localStorage.setItem('slfs_master_bm', JSON.stringify(allBankManagers)); }, [allBankManagers]);
-  useEffect(() => { localStorage.setItem('slfs_sys_cfg', JSON.stringify(systemConfig)); }, [systemConfig]);
+  const fetchSettings = async () => {
+    setLoading(true);
+    try {
+      const { data: loans } = await supabase.from('loan_types').select('*');
+      const { data: subs } = await supabase.from('sub_loan_types').select('*');
+      const { data: branches } = await supabase.from('branches').select('*');
+      const { data: docs } = await supabase.from('checklist_items').select('*');
+      const { data: banks } = await supabase.from('partner_banks').select('*');
+      const { data: managers } = await supabase.from('bank_managers').select('*');
+      const { data: config } = await supabase.from('system_config').select('*').eq('id', 'global').single();
 
-  const addLoanType = (name: string) => {
-    const newItem: LoanType = { id: `lt-${Date.now()}`, name: name.trim(), active: true, origin: 'custom' };
-    setAllLoanTypes(prev => [...prev, newItem]);
+      if (loans) setAllLoanTypes(loans.map(l => ({ ...l, origin: l.origin as 'system' | 'custom' })));
+      if (subs) setAllSubLoanTypes(subs.map(s => ({ ...s, parentLoanType: s.parent_loan_type, origin: s.origin as 'system' | 'custom' })));
+      if (branches) setAllBranches(branches.map(b => ({ ...b, origin: b.origin as 'system' | 'custom' })));
+      if (docs) setAllChecklistItems(docs);
+      if (banks) setAllPartnerBanks(banks.map(b => ({
+        ...b,
+        loanCategories: b.loan_categories,
+        subLoanTypes: b.sub_loan_types,
+        speedTag: b.speed_tag as ProcessingSpeed
+      })));
+      if (managers) setAllBankManagers(managers.map(m => ({
+        ...m,
+        bankId: m.bank_id,
+        loanCategories: m.loan_categories
+      })));
+      if (config) setSystemConfig({
+        whatsappEnabled: config.whatsapp_enabled,
+        leadCreationEnabled: config.lead_creation_enabled
+      });
+    } catch (err) {
+      console.error('Error fetching settings:', err);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const deleteLoanType = (id: string) => { setAllLoanTypes(prev => prev.filter(lt => lt.id !== id)); };
+  useEffect(() => {
+    fetchSettings();
+  }, []);
 
-  const addSubLoanType = (name: string, parentLoanType: string) => {
-    const exists = allSubLoanTypes.some(s => s.name === name.trim() && s.parentLoanType === parentLoanType);
-    if (exists) { alert('This sub loan type already exists for the selected loan category.'); return; }
-    const newItem: SubLoanType = { id: `slt-${Date.now()}`, name: name.trim(), parentLoanType, active: true, origin: 'custom' };
-    setAllSubLoanTypes(prev => [...prev, newItem]);
+  const addLoanType = async (name: string) => {
+    const { error } = await supabase.from('loan_types').insert([{ name: name.trim(), active: true, origin: 'custom' }]);
+    if (error) console.error(error);
+    await fetchSettings();
   };
 
-  const deleteSubLoanType = (id: string) => { setAllSubLoanTypes(prev => prev.filter(slt => slt.id !== id)); };
-
-  const addBranch = (name: string) => {
-    const newItem: Branch = { id: `br-${Date.now()}`, name: name.trim(), active: true, origin: 'custom' };
-    setAllBranches(prev => [...prev, newItem]);
+  const deleteLoanType = async (id: string) => {
+    const { error } = await supabase.from('loan_types').delete().eq('id', id);
+    if (error) console.error(error);
+    await fetchSettings();
   };
 
-  const deleteBranch = (id: string) => { setAllBranches(prev => prev.filter(br => br.id !== id)); };
-
-  const addChecklistItem = (name: string, mandatory: boolean) => {
-    const newItem: ChecklistItemSetting = { id: `cl-${Date.now()}`, name: name.trim(), mandatory };
-    setAllChecklistItems(prev => [...prev, newItem]);
+  const addSubLoanType = async (name: string, parentLoanType: string) => {
+    const { error } = await supabase.from('sub_loan_types').insert([{
+      name: name.trim(),
+      parent_loan_type: parentLoanType,
+      active: true,
+      origin: 'custom'
+    }]);
+    if (error) {
+      alert('Error adding sub loan type: likely already exists.');
+      return;
+    }
+    await fetchSettings();
   };
 
-  const deleteChecklistItem = (id: string) => { setAllChecklistItems(prev => prev.filter(item => item.id !== id)); };
-
-  const addPartnerBank = (bank: Omit<PartnerBank, 'id'>) => {
-    setAllPartnerBanks(prev => [...prev, { ...bank, id: `pb-${Date.now()}` }]);
+  const deleteSubLoanType = async (id: string) => {
+    const { error } = await supabase.from('sub_loan_types').delete().eq('id', id);
+    if (error) console.error(error);
+    await fetchSettings();
   };
 
-  const updatePartnerBank = (id: string, bank: Partial<PartnerBank>) => {
-    setAllPartnerBanks(prev => prev.map(b => b.id === id ? { ...b, ...bank } : b));
+  const addBranch = async (name: string) => {
+    const { error } = await supabase.from('branches').insert([{ name: name.trim(), active: true, origin: 'custom' }]);
+    if (error) console.error(error);
+    await fetchSettings();
   };
 
-  const deletePartnerBank = (id: string) => { setAllPartnerBanks(prev => prev.filter(b => b.id !== id)); };
-
-  const addBankManager = (manager: Omit<BankManager, 'id'>) => {
-    setAllBankManagers(prev => [...prev, { ...manager, id: `bm-${Date.now()}` }]);
+  const deleteBranch = async (id: string) => {
+    const { error } = await supabase.from('branches').delete().eq('id', id);
+    if (error) console.error(error);
+    await fetchSettings();
   };
 
-  const updateBankManager = (id: string, manager: Partial<BankManager>) => {
-    setAllBankManagers(prev => prev.map(m => m.id === id ? { ...m, ...manager } : m));
+  const addChecklistItem = async (name: string, mandatory: boolean) => {
+    const { error } = await supabase.from('checklist_items').insert([{ name: name.trim(), mandatory }]);
+    if (error) console.error(error);
+    await fetchSettings();
   };
 
-  const deleteBankManager = (id: string) => { setAllBankManagers(prev => prev.filter(m => m.id !== id)); };
+  const deleteChecklistItem = async (id: string) => {
+    const { error } = await supabase.from('checklist_items').delete().eq('id', id);
+    if (error) console.error(error);
+    await fetchSettings();
+  };
 
-  const updateSystemConfig = (cfg: SystemConfig) => { setSystemConfig(cfg); };
+  const addPartnerBank = async (bank: Omit<PartnerBank, 'id'>) => {
+    const { error } = await supabase.from('partner_banks').insert([{
+      name: bank.name,
+      type: bank.type,
+      loan_categories: bank.loanCategories,
+      sub_loan_types: bank.subLoanTypes,
+      speed_tag: bank.speedTag,
+      is_recommended: bank.isRecommended,
+      active: bank.active
+    }]);
+    if (error) console.error(error);
+    await fetchSettings();
+  };
+
+  const updatePartnerBank = async (id: string, bank: Partial<PartnerBank>) => {
+    const updateData: any = {};
+    if (bank.name !== undefined) updateData.name = bank.name;
+    if (bank.type !== undefined) updateData.type = bank.type;
+    if (bank.loanCategories !== undefined) updateData.loan_categories = bank.loanCategories;
+    if (bank.subLoanTypes !== undefined) updateData.sub_loan_types = bank.subLoanTypes;
+    if (bank.speedTag !== undefined) updateData.speed_tag = bank.speedTag;
+    if (bank.isRecommended !== undefined) updateData.is_recommended = bank.isRecommended;
+    if (bank.active !== undefined) updateData.active = bank.active;
+
+    const { error } = await supabase.from('partner_banks').update(updateData).eq('id', id);
+    if (error) console.error(error);
+    await fetchSettings();
+  };
+
+  const deletePartnerBank = async (id: string) => {
+    const { error } = await supabase.from('partner_banks').delete().eq('id', id);
+    if (error) console.error(error);
+    await fetchSettings();
+  };
+
+  const addBankManager = async (manager: Omit<BankManager, 'id'>) => {
+    const { error } = await supabase.from('bank_managers').insert([{
+      name: manager.name,
+      mobile: manager.mobile,
+      bank_id: manager.bankId,
+      loan_categories: manager.loanCategories,
+      active: manager.active
+    }]);
+    if (error) console.error(error);
+    await fetchSettings();
+  };
+
+  const updateBankManager = async (id: string, manager: Partial<BankManager>) => {
+    const updateData: any = {};
+    if (manager.name !== undefined) updateData.name = manager.name;
+    if (manager.mobile !== undefined) updateData.mobile = manager.mobile;
+    if (manager.bankId !== undefined) updateData.bank_id = manager.bankId;
+    if (manager.loanCategories !== undefined) updateData.loan_categories = manager.loanCategories;
+    if (manager.active !== undefined) updateData.active = manager.active;
+
+    const { error } = await supabase.from('bank_managers').update(updateData).eq('id', id);
+    if (error) console.error(error);
+    await fetchSettings();
+  };
+
+  const deleteBankManager = async (id: string) => {
+    const { error } = await supabase.from('bank_managers').delete().eq('id', id);
+    if (error) console.error(error);
+    await fetchSettings();
+  };
+
+  const updateSystemConfig = async (cfg: SystemConfig) => {
+    const { error } = await supabase.from('system_config').update({
+      whatsapp_enabled: cfg.whatsappEnabled,
+      lead_creation_enabled: cfg.leadCreationEnabled,
+      updated_at: new Date().toISOString()
+    }).eq('id', 'global');
+    if (error) console.error(error);
+    await fetchSettings();
+  };
 
   return (
     <SettingsContext.Provider value={{
-      allLoanTypes, allSubLoanTypes, allBranches, allChecklistItems, allPartnerBanks, allBankManagers, systemConfig,
-      addLoanType, deleteLoanType, addSubLoanType, deleteSubLoanType, 
-      addBranch, deleteBranch, addChecklistItem, deleteChecklistItem, 
+      allLoanTypes, allSubLoanTypes, allBranches, allChecklistItems, allPartnerBanks, allBankManagers, systemConfig, loading,
+      addLoanType, deleteLoanType, addSubLoanType, deleteSubLoanType,
+      addBranch, deleteBranch, addChecklistItem, deleteChecklistItem,
       addPartnerBank, updatePartnerBank, deletePartnerBank,
       addBankManager, updateBankManager, deleteBankManager,
       updateSystemConfig
